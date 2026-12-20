@@ -80,18 +80,18 @@
     <section class="section" id="projects">
       <div class="container">
         <h2 class="section-title">Projects</h2>
-        <p class="section-lead">A few things I've built. Copy a card to add another.</p>
+        <p class="section-lead">Tools and services I've built to run, watch and automate systems.</p>
 
         <div class="project-grid">
 
           <article class="card">
             <div class="card-thumb" aria-hidden="true">01</div>
             <div class="card-body">
-              <h3>Project One</h3>
-              <p>Two sentences on what it does, who it's for and what you're proud of in it.</p>
-              <ul class="tags"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+              <h3>Homelab Control Plane</h3>
+              <p>A self-hosted dashboard and API for my home server rack. It tracks uptime, disk health and container status across six machines, and pages me before something breaks.</p>
+              <ul class="tags"><li>Go</li><li>Docker</li><li>Prometheus</li><li>Grafana</li></ul>
               <div class="card-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
               </div>
             </div>
@@ -100,11 +100,11 @@
           <article class="card">
             <div class="card-thumb" aria-hidden="true">02</div>
             <div class="card-body">
-              <h3>Project Two</h3>
-              <p>Two sentences on what it does, who it's for and what you're proud of in it.</p>
-              <ul class="tags"><li>Python</li><li>API</li></ul>
+              <h3>Logpipe</h3>
+              <p>A lightweight log shipper that tails system and app logs, parses them into structured JSON and streams them to a central store. It handles about 50k lines a second on a Raspberry Pi 4.</p>
+              <ul class="tags"><li>Rust</li><li>Kafka</li><li>systemd</li></ul>
               <div class="card-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
               </div>
             </div>
@@ -113,11 +113,50 @@
           <article class="card">
             <div class="card-thumb" aria-hidden="true">03</div>
             <div class="card-body">
-              <h3>Project Three</h3>
-              <p>Two sentences on what it does, who it's for and what you're proud of in it.</p>
-              <ul class="tags"><li>React</li><li>Node</li></ul>
+              <h3>Provision</h3>
+              <p>One command takes a bare Debian install to a hardened, monitored server: users, SSH keys, firewall, backups and auto-updates, all idempotent and version-controlled.</p>
+              <ul class="tags"><li>Ansible</li><li>Bash</li><li>Linux</li></ul>
               <div class="card-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
+                <a href="#" target="_blank" rel="noopener">Code ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-thumb" aria-hidden="true">04</div>
+            <div class="card-body">
+              <h3>Queue Runner</h3>
+              <p>A job queue service with retries, dead-letter handling and a REST API for scheduling background work. I built it to replace a pile of cron jobs.</p>
+              <ul class="tags"><li>Python</li><li>FastAPI</li><li>Redis</li><li>PostgreSQL</li></ul>
+              <div class="card-links">
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
+                <a href="#" target="_blank" rel="noopener">Code ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-thumb" aria-hidden="true">05</div>
+            <div class="card-body">
+              <h3>Backup Sentinel</h3>
+              <p>Nightly encrypted, deduplicated backups to offsite storage, with automatic restore tests that verify every snapshot can actually be recovered.</p>
+              <ul class="tags"><li>Go</li><li>restic</li><li>S3</li></ul>
+              <div class="card-links">
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
+                <a href="#" target="_blank" rel="noopener">Code ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-thumb" aria-hidden="true">06</div>
+            <div class="card-body">
+              <h3>Status Board</h3>
+              <p>A public status page and incident tracker for my self-hosted services, fed by health checks and webhook alerts.</p>
+              <ul class="tags"><li>Node.js</li><li>SQLite</li><li>WebSockets</li></ul>
+              <div class="card-links">
+                <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
               </div>
             </div>
@@ -132,14 +171,17 @@
       <div class="container about">
         <div>
           <h2 class="section-title">About</h2>
-          <p>A short paragraph about you: what you work on, what you're learning, and what kind of work or collaboration you're looking for.</p>
-          <p>A second line with something personal helps people remember you.</p>
+          <p>I'm a self-taught developer who got into programming by keeping my own servers alive. What started as a single old PC in a closet is now a small homelab, and most of what I build comes from problems I hit running it.</p>
+          <p>I like the parts of software most people never see: services that stay up, pipelines that move data reliably, and automation that turns a two-hour chore into one command. I care about clear logs, boring deployments and systems that tell you what's wrong before your users do.</p>
+          <p>Right now I'm going deeper on distributed systems and observability, and I'm open to backend, infrastructure and DevOps work.</p>
         </div>
         <div>
           <h3 class="skills-title">Skills</h3>
           <ul class="tags tags-lg">
-            <li>JavaScript</li><li>TypeScript</li><li>Python</li><li>HTML &amp; CSS</li>
-            <li>React</li><li>Node.js</li><li>Git</li><li>SQL</li>
+            <li>Go</li><li>Python</li><li>Rust</li><li>Bash</li>
+            <li>Linux</li><li>Docker</li><li>Kubernetes</li><li>Ansible</li>
+            <li>PostgreSQL</li><li>Redis</li><li>Kafka</li><li>Prometheus</li>
+            <li>Grafana</li><li>Nginx</li><li>CI/CD</li><li>Git</li>
           </ul>
         </div>
       </div>
@@ -149,7 +191,7 @@
     <section class="section" id="contact">
       <div class="container contact">
         <h2 class="section-title">Get in touch</h2>
-        <p class="section-lead">Have a project, role or question? My inbox is open.</p>
+        <p class="section-lead">Need a backend built, a server tamed or a process automated? My inbox is open.</p>
         <a class="btn btn-primary btn-lg" href="mailto:indesweb@gmail.com">indesweb@gmail.com</a>
         <ul class="socials">
           <li><a href="https://github.com/thetechnopig" target="_blank" rel="noopener">GitHub</a></li>
