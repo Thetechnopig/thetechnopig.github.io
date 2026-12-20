@@ -1,54 +1,21 @@
-<div align="center">
-  
-  ![GitHub repo size](https://img.shields.io/github/repo-size/codewithsadee/unigine)
-  ![GitHub stars](https://img.shields.io/github/stars/codewithsadee/unigine?style=social)
-  ![GitHub forks](https://img.shields.io/github/forks/codewithsadee/unigine?style=social)
-[![Twitter Follow](https://img.shields.io/twitter/follow/codewithsadee_?style=social)](https://twitter.com/intent/follow?screen_name=codewithsadee_)
-  [![YouTube Video Views](https://img.shields.io/youtube/views/FAo8xeq4NKw?style=social)](https://youtu.be/FAo8xeq4NKw)
+# thetechnopig.github.io
 
-  <br />
-  <br />
+My personal portfolio, served by GitHub Pages at https://thetechnopig.github.io.
 
-  <h2 align="center">Unigine - eSports Gaming Website</h2>
+It's plain HTML, CSS and JavaScript, with no build step. Push to `main` and Pages publishes it.
 
-  Unigine is a fully responsive esports gaming website, <br />Responsive for all devices, build using HTML, CSS, and JavaScript.
+## Editing
 
-  <a href="https://codewithsadee.github.io/unigine/"><strong>➥ Live Demo</strong></a>
+- **Content** lives in `index.html`. Search for "Your Name", `you@example.com` and the `#` placeholder links.
+- **Projects:** copy an `<article class="card">` block. To use a screenshot, put it in `assets/images/` and replace the number inside `.card-thumb` with `<img src="./assets/images/shot.png" alt="">`.
+- **Résumé:** add `assets/resume.pdf` and uncomment the Résumé button in the hero.
+- **Colours** are CSS variables at the top of `assets/css/style.css`. There's one set for light mode and one for dark.
+- **Favicon:** edit the initials in `favicon.svg`.
 
-</div>
-
-<br />
-
-### Demo Screeshots
-
-![Unigine Desktop Demo](./readme-images/desktop.png "Desktop Demo")
-
-### Prerequisites
-
-Before you begin, ensure you have met the following requirements:
-
-* [Git](https://git-scm.com/downloads "Download Git") must be installed on your operating system.
-
-### Run Locally
-
-To run **Unigine** locally, run this command on your git bash:
-
-Linux and macOS:
+## Preview locally
 
 ```bash
-sudo git clone https://github.com/codewithsadee/unigine.git
+python3 -m http.server 8000
 ```
 
-Windows:
-
-```bash
-git clone https://github.com/codewithsadee/unigine.git
-```
-
-### Contact
-
-If you want to contact with me you can reach me at [Twitter](https://www.twitter.com/codewithsadee).
-
-### License
-
-[MIT](https://choosealicense.com/licenses/mit/)
+Then open http://localhost:8000.
