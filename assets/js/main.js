@@ -56,8 +56,18 @@ if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     cur.x += (tx - cur.x) * 0.25;
     cur.y += (ty - cur.y) * 0.25;
     for (const p of pupils) {
-      const ox = cur.x * (cur.x < 0 ? p.l : p.r);
-      const oy = cur.y * (cur.y < 0 ? p.u : p.d);
+      // Move the pupil in the same direction as the cursor, out to where that
+      // direction meets the edge of this eye (an ellipse with this eye's
+      // left/right/up/down limits). A 45° cursor gives a true 45° glance.
+      let ox = 0, oy = 0;
+      const m = Math.hypot(cur.x, cur.y);
+      if (m > 1e-4) {
+        const ux = cur.x / m, uy = cur.y / m;
+        const a = ux < 0 ? p.l : p.r, b = uy < 0 ? p.u : p.d;
+        const r = (a * b) / Math.hypot(b * ux, a * uy);
+        ox = ux * r * m;
+        oy = uy * r * m;
+      }
       p.el.setAttribute("transform", `translate(${(p.x + ox).toFixed(2)} ${(p.y + oy).toFixed(2)})`);
     }
     if (Math.abs(tx - cur.x) > 0.002 || Math.abs(ty - cur.y) > 0.002) frame = requestAnimationFrame(tick);
