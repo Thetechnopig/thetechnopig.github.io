@@ -83,3 +83,43 @@ if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) look(null); });
   addEventListener("blur", () => look(null));
 }
+
+// Portrait blinks every few seconds
+if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const lids = [...portrait.querySelectorAll(".lid")].map((g) => ({
+    skin: g.querySelector(".lid-skin"),
+    line: g.querySelector(".lid-line"),
+    top: +g.dataset.top,
+    bottom: +g.dataset.bottom,
+  }));
+  // amount: 0 = open, 1 = closed
+  const setLids = (amount) => {
+    for (const l of lids) {
+      const h = (l.bottom - l.top) * amount;
+      l.skin.setAttribute("height", h.toFixed(2));
+      l.line.setAttribute("y", (l.top + h - 2).toFixed(2));
+    }
+  };
+  const CLOSE = 70, HOLD = 40, OPEN = 110; // ms
+  const blink = () => new Promise((done) => {
+    const start = performance.now();
+    const step = (now) => {
+      const t = now - start;
+      let a;
+      if (t < CLOSE) a = t / CLOSE;
+      else if (t < CLOSE + HOLD) a = 1;
+      else a = Math.max(0, 1 - (t - CLOSE - HOLD) / OPEN);
+      setLids(a * a * (3 - 2 * a)); // smoothstep
+      if (t < CLOSE + HOLD + OPEN) requestAnimationFrame(step); else { setLids(0); done(); }
+    };
+    requestAnimationFrame(step);
+  });
+  const schedule = () => setTimeout(async () => {
+    if (!document.hidden) {
+      await blink();
+      if (Math.random() < 0.2) { await new Promise((r) => setTimeout(r, 120)); await blink(); }
+    }
+    schedule();
+  }, 2500 + Math.random() * 4000);
+  schedule();
+}
