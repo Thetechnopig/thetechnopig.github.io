@@ -23,39 +23,50 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 // Portrait eyes follow the cursor (or finger)
 const portrait = document.querySelector(".portrait");
-if (portrait) {
+if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const pupils = [...portrait.querySelectorAll(".pupil")].map((el) => ({
     el, x: +el.dataset.x, y: +el.dataset.y,
   }));
-  const MAX_X = 7, MAX_Y = 3.5; // how far a pupil can travel, in image pixels
-  let target = null, frame = null;
+  // How far a pupil can travel from centre, in image pixels. The eyelids in
+  // the drawing hide whatever goes past the edge of the eye.
+  const MAX_X = 12, MAX_Y = 6;
+  // Both eyes look the same way, aimed from the point between them.
+  const mid = {
+    x: pupils.reduce((a, p) => a + p.x, 0) / pupils.length,
+    y: pupils.reduce((a, p) => a + p.y, 0) / pupils.length,
+  };
+  let pointer = null;
+  const cur = { x: 0, y: 0 };
+  let frame = null;
 
-  const render = () => {
+  const tick = () => {
     frame = null;
+    let tx = 0, ty = 0;
     const ctm = portrait.getScreenCTM();
-    if (!ctm) return;
-    for (const p of pupils) {
-      let ox = 0, oy = 0;
-      if (target) {
-        // eye centre in screen coordinates
-        const cx = ctm.a * p.x + ctm.e, cy = ctm.d * p.y + ctm.f;
-        const dx = target.x - cx, dy = target.y - cy;
-        const dist = Math.hypot(dx, dy) || 1;
-        const reach = Math.min(1, dist / 250);
-        ox = (dx / dist) * reach * MAX_X;
-        oy = (dy / dist) * reach * MAX_Y;
-      }
-      p.el.setAttribute("transform", `translate(${p.x + ox} ${p.y + oy})`);
+    if (pointer && ctm) {
+      const cx = ctm.a * mid.x + ctm.e, cy = ctm.d * mid.y + ctm.f;
+      const dx = pointer.x - cx, dy = pointer.y - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, dist / 120); // full reach once 120px away
+      tx = (dx / dist) * reach * MAX_X;
+      ty = (dy / dist) * reach * MAX_Y;
     }
+    // ease toward the target so the movement looks natural
+    cur.x += (tx - cur.x) * 0.25;
+    cur.y += (ty - cur.y) * 0.25;
+    for (const p of pupils) {
+      p.el.setAttribute("transform", `translate(${(p.x + cur.x).toFixed(2)} ${(p.y + cur.y).toFixed(2)})`);
+    }
+    if (Math.abs(tx - cur.x) > 0.05 || Math.abs(ty - cur.y) > 0.05) frame = requestAnimationFrame(tick);
   };
-  const look = (x, y) => {
-    target = x == null ? null : { x, y };
-    if (!frame) frame = requestAnimationFrame(render);
+  const look = (pt) => {
+    pointer = pt;
+    if (!frame) frame = requestAnimationFrame(tick);
   };
 
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    addEventListener("pointermove", (e) => look(e.clientX, e.clientY), { passive: true });
-    document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) look(null); });
-    addEventListener("blur", () => look(null));
-  }
+  addEventListener("pointermove", (e) => look({ x: e.clientX, y: e.clientY }), { passive: true });
+  addEventListener("pointerdown", (e) => look({ x: e.clientX, y: e.clientY }), { passive: true });
+  addEventListener("scroll", () => pointer && look(pointer), { passive: true });
+  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) look(null); });
+  addEventListener("blur", () => look(null));
 }
