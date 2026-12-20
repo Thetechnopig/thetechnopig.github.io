@@ -24,12 +24,13 @@ document.getElementById("year").textContent = new Date().getFullYear();
 // Portrait eyes follow the cursor (or finger)
 const portrait = document.querySelector(".portrait");
 if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const pupils = [...portrait.querySelectorAll(".pupil")].map((el) => ({
-    el, x: +el.dataset.x, y: +el.dataset.y,
-  }));
-  // How far a pupil can travel from centre, in image pixels. The eyelids in
+  // data-reach = how far each pupil can travel left, right, up and down (in
+  // image pixels) before it sits in the corner of that eye. The eyelids in
   // the drawing hide whatever goes past the edge of the eye.
-  const MAX_X = 12, MAX_Y = 6;
+  const pupils = [...portrait.querySelectorAll(".pupil")].map((el) => {
+    const [l, r, u, d] = el.dataset.reach.split(" ").map(Number);
+    return { el, x: +el.dataset.x, y: +el.dataset.y, l, r, u, d };
+  });
   // Both eyes look the same way, aimed from the point between them.
   const mid = {
     x: pupils.reduce((a, p) => a + p.x, 0) / pupils.length,
@@ -48,16 +49,18 @@ if (portrait && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const dx = pointer.x - cx, dy = pointer.y - cy;
       const dist = Math.hypot(dx, dy) || 1;
       const reach = Math.min(1, dist / 120); // full reach once 120px away
-      tx = (dx / dist) * reach * MAX_X;
-      ty = (dy / dist) * reach * MAX_Y;
+      tx = (dx / dist) * reach;
+      ty = (dy / dist) * reach;
     }
     // ease toward the target so the movement looks natural
     cur.x += (tx - cur.x) * 0.25;
     cur.y += (ty - cur.y) * 0.25;
     for (const p of pupils) {
-      p.el.setAttribute("transform", `translate(${(p.x + cur.x).toFixed(2)} ${(p.y + cur.y).toFixed(2)})`);
+      const ox = cur.x * (cur.x < 0 ? p.l : p.r);
+      const oy = cur.y * (cur.y < 0 ? p.u : p.d);
+      p.el.setAttribute("transform", `translate(${(p.x + ox).toFixed(2)} ${(p.y + oy).toFixed(2)})`);
     }
-    if (Math.abs(tx - cur.x) > 0.05 || Math.abs(ty - cur.y) > 0.05) frame = requestAnimationFrame(tick);
+    if (Math.abs(tx - cur.x) > 0.002 || Math.abs(ty - cur.y) > 0.002) frame = requestAnimationFrame(tick);
   };
   const look = (pt) => {
     pointer = pt;
