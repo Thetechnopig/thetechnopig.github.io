@@ -160,9 +160,14 @@
   #define PI 3.14159265
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
   vec3 hue(float h) { return clamp(abs(fract(h + vec3(0., 2./3., 1./3.)) * 6. - 3.) - 1., 0., 1.); }
   vec3 page(vec2 uv) { return texture(uPage, uv).rgb; }  // uv: 0,0 = top left
   float lumAt(vec2 uv) { return dot(page(uv), vec3(.299, .587, .114)); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  }
 
   // a laser beam from origin o pointing along angle a
   float beam(vec2 p, vec2 o, float a, float w) {
@@ -173,113 +178,176 @@
     return along > 0. ? exp(-dist * w) * smoothstep(1.6, .1, along) : 0.;
   }
 
+  // packed foam cells: x = distance to nearest bubble centre, y = to the
+  // second nearest, z = id of the nearest; rel = offset from that centre.
+  vec3 cells(vec2 p, float t, out vec2 rel) {
+    vec2 i = floor(p), f = fract(p);
+    float d1 = 9., d2 = 9., id = 0.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(x, y), o = hash2(i + g);
+      o = .5 + .38 * sin(t * .6 + 6.2831 * o);
+      vec2 r = f - g - o;
+      float d = length(r);
+      if (d < d1) { d2 = d1; d1 = d; id = hash(i + g); rel = r; } else if (d < d2) d2 = d;
+    }
+    return vec3(d1, d2, id);
+  }
+
+  // one foam bubble: soft round shading, pale wall, glossy highlight
+  vec2 foamBubble(vec3 c, vec2 rel) {
+    float r = (c.x + c.y) * .5;                 // this bubble's radius
+    vec2 v = rel / r;                          // -1..1 across the bubble
+    float body = sqrt(max(0., 1. - dot(v, v)));
+    float gloss = smoothstep(.45, 0., length(v - vec2(-.32, .38)));
+    return vec2(body, gloss);
+  }
+
   void main() {
     float s1 = uStage.x, s2 = uStage.y, s3 = uStage.z;
+    float night = smoothstep(0., .35, s3);       // lights go off early in the party
     float ph = fract(uBeat);
     float pulse = exp(-ph * 5.);                 // kick envelope
-    vec2 uv = vUv;
-    uv.y = 1. - uv.y;                            // 0 at the top of the screen
     vec2 asp = vec2(uRes.x / uRes.y, 1.);
+    vec2 p = vec2(vUv.x * asp.x, vUv.y);          // aspect-correct, y up
+    vec2 uv = vec2(vUv.x, 1. - vUv.y);            // page coords, 0 at top
+
+    // -- floating soap bubbles (party): found first so they can bend the page
+    vec3 bubbleCol = vec3(0.); float bubbleA = 0.;
+    for (int l = 0; l < 2; l++) {
+      float fl = float(l), sc = 5. - fl * 1.8;   // bubbles per screen height
+      vec2 q = p * sc;
+      q.y -= uTime * (.18 + fl * .1) * sc;       // rise
+      vec2 cell = floor(q), f = fract(q) - .5;
+      float r = hash(cell + fl * 31.);
+      if (r < .45) continue;
+      vec2 c = (hash2(cell + 5.) - .5) * .35 + vec2(.06 * sin(uTime * 1.3 + r * 9.), 0.);
+      float rad = .18 + .2 * hash(cell + 2.);
+      vec2 v = (f - c) / rad;
+      float d = length(v);
+      if (d < 1.) {
+        float a = s3 * smoothstep(1., .96, d);
+        // lens: magnify what's behind the bubble
+        // (p is aspect-corrected with y up; page uv has y down)
+        uv -= vec2(v.x / asp.x, -v.y) * (1. - d * d) * rad / sc * .12 * a;
+        float rim = smoothstep(.7, 1., d);
+        vec3 film = hue(d * 1.6 + uTime * .2 + r * 3. + v.y * .5);   // thin-film colours
+        float spec = smoothstep(.22, .0, length(v - vec2(-.38, .42)));
+        bubbleCol += (film * rim * .8 + vec3(spec)) * a;
+        bubbleA = max(bubbleA, (rim * .5 + spec) * a);
+      }
+    }
 
     // -- distortion ------------------------------------------------------
-    // uncanny: slow breathing and a wavy wobble
-    uv = (uv - .5) * (1. - .006 * s1 * sin(uTime * 1.3)) + .5;
-    uv.x += s1 * .003 * sin(uv.y * 28. + uTime * 2.1);
-    uv.y += s1 * .002 * sin(uv.x * 19. - uTime * 1.7);
+    // uncanny: slow breathing and a wavy wobble (fades out at the party)
+    float wob = s1 * (1. - night);
+    uv = (uv - .5) * (1. - .006 * wob * sin(uTime * 1.3)) + .5;
+    uv.x += wob * .003 * sin(uv.y * 28. + uTime * 2.1);
+    uv.y += wob * .002 * sin(uv.x * 19. - uTime * 1.7);
     // beat zoom from the rave onwards
-    uv = (uv - .5) * (1. - (s2 * .012 + s3 * .03) * pulse) + .5;
-    // glitch: random horizontal bands jump sideways
+    uv = (uv - .5) * (1. - (s2 * .012 + s3 * .012) * pulse) + .5;
+    // glitch bands: uncanny and rave only, never over the party text
     float band = floor(uv.y * 48.);
     float tick = floor(uTime * (6. + 10. * s2));
-    float g = step(1. - (.04 * s1 + .1 * s2 * (1. - .6 * s3) + .03 * s3), hash(vec2(band, tick)));
+    float g = step(1. - (.04 * s1 + .1 * s2) * (1. - night), hash(vec2(band, tick)));
     uv.x += g * (hash(vec2(tick, band)) - .5) * (.05 + .1 * s2);
 
     // -- sample the page with RGB split ------------------------------------
-    float ca = s1 * .0025 + s2 * (.004 + .01 * pulse) + s3 * .012;
+    float ca = (s1 * .001 + s2 * (.0012 + .0022 * pulse)) * (1. - .9 * night);
     vec2 cdir = vec2(cos(uTime * .7), sin(uTime * .9));
     vec3 col = vec3(page(uv + cdir * ca).r, page(uv).g, page(uv - cdir * ca).b);
 
     // -- colour treatment --------------------------------------------------
     float lum = dot(col, vec3(.299, .587, .114));
-    // how much this pixel stands out from what's around it (text, edges)
-    vec2 px = 1. / uRes;
-    float around = (lumAt(uv + vec2(7., 0.) * px) + lumAt(uv - vec2(7., 0.) * px)
-                  + lumAt(uv + vec2(0., 7.) * px) + lumAt(uv - vec2(0., 7.) * px)) * .25;
-    float ink = clamp(abs(lum - around) * 3.5, 0., 1.);
     // uncanny: drain the colour and tint it a sickly teal
-    col = mix(col, vec3(lum) * vec3(.86, 1.02, .98), s1 * .55);
-    // rave: hue drift that speeds up
+    col = mix(col, vec3(lum) * vec3(.86, 1.02, .98), s1 * .55 * (1. - night));
+    // rave: hue drift
     vec3 tint = hue(uTime * .08 + uv.y * .3);
-    col = mix(col, col * (.4 + 1.2 * tint), s2 * .6);
-    // party: blacklight. The room goes dark and only text and edges glow,
-    // in colours that roll across the screen.
-    vec3 neon = hue(uTime * .15 + uv.x * .6 + uv.y * .4) * ink * 1.8;
-    col = mix(col, col * .12 + neon, s3 * .92);
+    col = mix(col, col * (.4 + 1.2 * tint), s2 * .6 * (1. - night));
+    // party: lights off. Light areas of the page flip to dark so text stays
+    // crisp and readable, then the text picks up a slow colour gradient.
+    vec2 px = 1. / uRes;
+    // is this pixel on a light background? Average a wide ring around it,
+    // so the mask is smooth and text doesn't leave a ghost of itself.
+    float around = 0.;
+    for (int k = 0; k < 12; k++) {
+      float a = float(k) * PI / 6.;
+      around += lumAt(uv + vec2(cos(a), sin(a)) * 24. * px) + lumAt(uv + vec2(cos(a + .26), sin(a + .26)) * 48. * px);
+    }
+    around /= 24.;
+    vec3 raw = page(uv);
+    float rawL = dot(raw, vec3(.299, .587, .114));
+    vec3 dark = raw + (1. - 2. * rawL) * smoothstep(.5, .72, around);   // only light backgrounds flip
+    dark *= mix(vec3(1.), .75 + .5 * hue(uv.x * .4 + uv.y * .3 + uTime * .06), .7);
+    col = mix(col, dark * .95, night);
 
     // scanlines and vignette
-    col *= 1. - (s2 * .12 + s3 * .1) * (.5 + .5 * sin(vUv.y * uRes.y * 1.6));
+    col *= 1. - s2 * .12 * (1. - night) * (.5 + .5 * sin(vUv.y * uRes.y * 1.6));
     vec2 vq = vUv - .5;
-    col *= 1. - dot(vq, vq) * (s1 * .9 + s3 * .6) * (1. + .15 * sin(uTime * 1.1));
+    col *= 1. - dot(vq, vq) * (s1 * .9 * (1. - night) + night * .5) * (1. + .15 * sin(uTime * 1.1));
 
     // -- lights -------------------------------------------------------------
-    vec2 p = vec2(vUv.x * asp.x, vUv.y);          // aspect-correct, y up
-    // rave: two lasers sweeping from the bottom corners
     float sweep = sin(uTime * .9) * .7;
     vec3 lz = vec3(0.);
     lz += vec3(.1, 1., .4) * beam(p, vec2(0., 0.), .45 + sweep, 260.);
     lz += vec3(1., .1, .6) * beam(p, vec2(asp.x, 0.), -.45 - sweep, 260.);
-    col += lz * s2 * (.5 + .5 * pulse);
-    // party: laser fans from the stage at the top, flipping every bar
+    col += lz * s2 * (.5 + .5 * pulse) * (1. - .5 * night);
+    // party: laser fans from the stage, flipping every bar
     float bar = floor(uBeat / 4.);
+    vec3 fan = vec3(0.);
     for (int i = 0; i < 7; i++) {
       float fi = float(i);
       vec2 o = vec2(asp.x * (.5 + (fi - 3.) * .03), 1.02);
       float a = PI + (fi - 3.) * (.12 + .06 * sin(uTime * 1.3 + bar)) + .25 * sin(uTime * .6 + fi);
-      vec3 c = hue(fi / 7. + uTime * .05 + bar * .13);
-      col += c * beam(p, o, a, 300.) * s3 * (.6 + .8 * pulse);
+      fan += hue(fi / 7. + uTime * .05 + bar * .13) * beam(p, o, a, 340.);
     }
-    // party: spotlight cones from the top corners
-    for (int i = 0; i < 2; i++) {
-      float side = i == 0 ? -1. : 1.;
-      vec2 o = vec2(asp.x * (.5 + side * .55), 1.1);
-      float a = PI + side * (-.35 + .3 * sin(uTime * .8 + float(i) * 2.));
-      vec2 d = vec2(sin(a), cos(a));
-      vec2 v = p - o;
-      float ang = acos(clamp(dot(normalize(v), d), -1., 1.));
-      col += hue(.75 + float(i) * .2 + uTime * .03) * smoothstep(.16, .02, ang) * .35 * s3;
-    }
-    // party: confetti
+    col += fan * s3 * (.35 + .5 * pulse);
+    // stage wash colour that the foam picks up
+    vec3 wash = hue(uTime * .04 + p.x * .15);
+
+    // -- foam spray: soft flakes drifting down onto the dance floor --------
+    float spray = 0.;
     for (int l = 0; l < 3; l++) {
-      float fl = float(l), sz = .05 + fl * .025;
-      vec2 q = p / sz;
-      q.y += uTime * (1.2 + fl * .5);
-      q.x += sin(q.y * .5 + fl) * .3;
+      float fl = float(l), sc = 14. + fl * 10.;
+      vec2 q = p * sc + vec2(sin(uTime * .4 + fl) * .6, uTime * (.5 + fl * .3) * sc * .1);
       vec2 cell = floor(q), f = fract(q) - .5;
-      float r = hash(cell + fl * 17.);
-      if (r > .55) {
-        float a = uTime * (2. + r * 4.) + r * 6.;
-        vec2 rf = mat2(cos(a), -sin(a), sin(a), cos(a)) * (f - (vec2(hash(cell + 3.), hash(cell + 7.)) - .5) * .5);
-        float piece = step(abs(rf.x), .12) * step(abs(rf.y), .05 + .05 * abs(sin(a)));
-        col = mix(col, hue(r * 7.), piece * s3);
-      }
+      if (hash(cell + fl * 17.) < .55) continue;
+      vec2 c = (hash2(cell + fl) - .5) * .6;
+      float r = .07 + .08 * hash(cell + 4.);
+      spray = max(spray, smoothstep(r, r * .3, length(f - c)) * (.5 + .2 * fl));
     }
-    // party: crowd silhouette bouncing on the beat, hands up
-    float fog = smoothstep(.32, 0., p.y);
-    col += hue(uTime * .05 + .8) * fog * .25 * s3;                  // haze lit from below
-    float x = p.x * 13.;
-    float cell = floor(x), fx = fract(x) - .5;
-    float h = hash(vec2(cell, 3.));
-    float jump = (1. - pulse) * .014 * (.5 + h);
-    float shoulders = .11 + .04 * hash(vec2(cell, 9.)) + jump;
-    float head = length(vec2(fx, (p.y - shoulders - .045) * 13.)) - .34;
-    float body = p.y - shoulders + abs(fx) * .05;
-    float armX = fx - .3 * sign(h - .8);
-    float arm = h > .55 ? step(abs(armX), .06) * step(p.y, shoulders + .14 + .02 * sin(uTime * 5. + cell)) * step(shoulders - .03, p.y) : 0.;
-    float crowd = max(max(step(head, 0.), step(body, 0.)), arm);
-    col = mix(col, vec3(.015, 0., .035) + lz * .15, crowd * s3);
+    col = mix(col, vec3(.95) * (.85 + .2 * wash) + fan * .2, spray * s3 * .8);
+
+    // -- the foam itself, rising from the floor -----------------------------
+    float level = s3 * (.34 + .05 * sin(uTime * .5)) + .015 * pulse * s3;
+    float ridge = .045 * noise(vec2(p.x * 7. + uTime * .25, uTime * .1))
+                + .03 * abs(sin(p.x * 23. + uTime * .7 + noise(vec2(p.x * 3., 1.)) * 4.));
+    float top = level + ridge;
+    float inFoam = smoothstep(top + .006, top - .006, p.y) * step(.001, s3);
+    if (inFoam > 0.) {
+      // two sizes of packed bubbles, creamy white with soft gloss
+      vec2 rb, rs;
+      vec3 big = cells(p * 12. + vec2(0., uTime * .05), uTime, rb);
+      vec3 small = cells(p * 28. + vec2(3., uTime * .08), uTime * 1.3, rs);
+      vec2 B = foamBubble(big, rb), S = foamBubble(small, rs);
+      float depth = smoothstep(0., top, top - p.y);         // 0 at the surface
+      float shade = mix(.9, 1., smoothstep(0., .7, B.x)) * mix(.97, 1., smoothstep(0., .7, S.x));
+      vec3 foam = vec3(.97, .975, 1.) * shade;
+      foam *= mix(1., .78, depth);                           // a little shadier lower down
+      // big soft patches of stage light drifting across the foam
+      vec3 light = hue(uTime * .05 + p.x * .25 + noise(p * 2. + uTime * .1) * .6);
+      foam *= mix(vec3(1.), .7 + .45 * light, .4);
+      foam += vec3(B.y * .2 + S.y * .05);                    // wet gloss
+      foam += hue(big.z + uTime * .1) * .05 * (1. - B.x);   // soap sheen at the walls
+      foam += wash * smoothstep(.03, 0., top - p.y) * .25;   // rim light along the top
+      foam += fan * .25 + lz * .12;
+      col = mix(col, foam, inFoam);
+    }
+
+    // bubbles sit on top of everything
+    col = mix(col, col + bubbleCol, clamp(bubbleA * 1.2, 0., 1.));
 
     // soft strobe on the kick, well under 3 flashes a second
-    col += vec3(.12) * s3 * pulse * step(.5, fract(uBeat / 8.));
+    col += vec3(.08) * s3 * pulse * step(.5, fract(uBeat / 8.));
 
     outColor = vec4(col, 1.);
   }`;
