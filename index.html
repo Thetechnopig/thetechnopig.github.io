@@ -28,6 +28,8 @@
 
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <div id="page">
+
   <header class="site-header">
     <div class="container header-inner">
       <a href="#top" class="logo" aria-label="Home">CB<span>.</span></a>
@@ -228,6 +230,25 @@
       </div>
     </section>
 
+    <!-- FINALE: the after party. On supporting browsers the canvas effects
+         peak here; everywhere else it's a normal, festival-styled section. -->
+    <section class="finale" id="party" aria-labelledby="party-title">
+      <div class="container">
+        <p class="finale-kicker">Main stage · live</p>
+        <h2 class="finale-title" id="party-title">Cody Boswell</h2>
+        <p class="finale-sub">The after-hours set. Zero lag, all bass.</p>
+        <button class="btn btn-primary btn-lg drop-btn" type="button" aria-pressed="false">▶ Drop the beat</button>
+        <ol class="lineup" aria-label="Tonight's set">
+          <li><time>21:00</time><span>ServerPulse</span><em>warm-up</em></li>
+          <li><time>22:00</time><span>Connection Queue</span><em>doors open</em></li>
+          <li><time>23:00</time><span>Garage System</span><em>engines on</em></li>
+          <li><time>00:00</time><span>Dispatch &amp; MDT</span><em>sirens</em></li>
+          <li><time>01:00</time><span>Weight Inventory</span><em>heavy drop</em></li>
+          <li><time>02:00</time><span>Minimal HUD</span><em>closing set</em></li>
+        </ol>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
@@ -236,6 +257,11 @@
     </div>
   </footer>
 
+  </div>
+
+  <button class="calm-toggle" type="button" aria-pressed="false" hidden>Calm mode</button>
+
   <script src="./assets/js/main.js"></script>
+  <script src="./assets/js/canvas.js"></script>
 </body>
 </html>

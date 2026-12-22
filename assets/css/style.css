@@ -192,3 +192,45 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 /* ---------- Footer ---------- */
 .site-footer { border-top: 1px solid var(--border); padding: 2rem 0; color: var(--muted); font-size: .9rem; text-align: center; }
 .site-footer p { margin: 0; }
+
+/* ---------- Finale: the after party ---------- */
+.finale {
+  padding: clamp(5rem, 14vw, 9rem) 0;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgb(236 72 153 / .55), transparent 60%),
+    radial-gradient(ellipse at 15% 0%, rgb(59 130 246 / .45), transparent 55%),
+    radial-gradient(ellipse at 85% 0%, rgb(168 85 247 / .5), transparent 55%),
+    #07030f;
+  overflow: hidden;
+}
+.finale-kicker { font-family: var(--mono); letter-spacing: .3em; text-transform: uppercase; color: #f0abfc; margin-bottom: .75rem; }
+.finale-title {
+  font-size: clamp(3rem, 11vw, 7.5rem); font-weight: 900; letter-spacing: -.03em; text-transform: uppercase; margin-bottom: .25em;
+  background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6, #fbbf24);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.finale-sub { color: #e9d5ff; font-size: 1.2rem; margin-bottom: 2rem; }
+.drop-btn { background: linear-gradient(90deg, #ec4899, #8b5cf6); border: 0; color: #fff; box-shadow: 0 0 32px rgb(236 72 153 / .6); }
+.drop-btn[aria-pressed="true"] { background: linear-gradient(90deg, #22d3ee, #6366f1); }
+.lineup { list-style: none; margin: 3rem auto 0; padding: 0; max-width: 560px; text-align: left; }
+.lineup li {
+  display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 1rem; align-items: baseline;
+  padding: .8rem 1rem; border-bottom: 1px solid rgb(255 255 255 / .12);
+}
+.lineup time { font-family: var(--mono); color: #22d3ee; }
+.lineup span { font-weight: 700; }
+.lineup em { font-style: normal; font-family: var(--mono); font-size: .85rem; color: #f0abfc; }
+
+/* ---------- HTML-in-Canvas mode (set by canvas.js) ---------- */
+#page { background: var(--bg); }
+.canvas-fx { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.canvas-mode .site-header { position: relative; backdrop-filter: none; background: var(--bg); }
+.calm-toggle {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 10;
+  font: 600 .85rem var(--font); padding: .55rem .9rem; border-radius: 999px; cursor: pointer;
+  background: rgb(12 10 9 / .75); color: #fff; border: 1px solid rgb(255 255 255 / .25);
+  backdrop-filter: blur(8px);
+}
+.calm-toggle:hover { background: rgb(12 10 9 / .9); }
