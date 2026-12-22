@@ -107,16 +107,16 @@
     <section class="section" id="projects">
       <div class="container">
         <h2 class="section-title">Projects</h2>
-        <p class="section-lead">Tools and services I've built to run, watch and automate systems.</p>
+        <p class="section-lead">FiveM resources I've built: server tooling, gameplay systems and player-facing UI.</p>
 
         <div class="project-grid">
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">01</div>
+            <div class="card-thumb"><img src="./assets/images/projects/serverpulse.svg" alt="ServerPulse dashboard showing server tick time and per-resource cost" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Homelab Control Plane</h3>
-              <p>A self-hosted dashboard and API for my home server rack. It tracks uptime, disk health and container status across six machines, and pages me before something breaks.</p>
-              <ul class="tags"><li>Go</li><li>Docker</li><li>Prometheus</li><li>Grafana</li></ul>
+              <h3>ServerPulse</h3>
+              <p>A live performance monitor for FiveM servers. It tracks tick time, player count and the cost of every resource, and pings a Discord channel when a script starts lagging the server.</p>
+              <ul class="tags"><li>Lua</li><li>NUI</li><li>Node.js</li><li>Discord webhooks</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -125,11 +125,11 @@
           </article>
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">02</div>
+            <div class="card-thumb"><img src="./assets/images/projects/garage.svg" alt="Garage menu listing stored, out and impounded vehicles" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Logpipe</h3>
-              <p>A lightweight log shipper that tails system and app logs, parses them into structured JSON and streams them to a central store. It handles about 50k lines a second on a Raspberry Pi 4.</p>
-              <ul class="tags"><li>Rust</li><li>Kafka</li><li>systemd</li></ul>
+              <h3>Garage System</h3>
+              <p>Persistent vehicle storage with multiple garages, impound and transfers between players. Vehicle state, damage and fuel are saved to the database, so cars come back exactly as you left them.</p>
+              <ul class="tags"><li>Lua</li><li>oxmysql</li><li>QBCore</li><li>NUI</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -138,11 +138,11 @@
           </article>
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">03</div>
+            <div class="card-thumb"><img src="./assets/images/projects/dispatch.svg" alt="Police tablet with a live call list and map markers" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Provision</h3>
-              <p>One command takes a bare Debian install to a hardened, monitored server: users, SSH keys, firewall, backups and auto-updates, all idempotent and version-controlled.</p>
-              <ul class="tags"><li>Ansible</li><li>Bash</li><li>Linux</li></ul>
+              <h3>Dispatch & MDT</h3>
+              <p>A dispatch system and in-car tablet for emergency services. 911 calls, alerts and unit statuses show up on a live map, and each call can be claimed, updated and closed from the tablet.</p>
+              <ul class="tags"><li>Lua</li><li>JavaScript</li><li>oxmysql</li><li>ESX / QBCore</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -151,11 +151,11 @@
           </article>
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">04</div>
+            <div class="card-thumb"><img src="./assets/images/projects/inventory.svg" alt="Inventory grid with item slots, a weight bar and an item tooltip" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Queue Runner</h3>
-              <p>A job queue service with retries, dead-letter handling and a REST API for scheduling background work. I built it to replace a pile of cron jobs.</p>
-              <ul class="tags"><li>Python</li><li>FastAPI</li><li>Redis</li><li>PostgreSQL</li></ul>
+              <h3>Weight Inventory</h3>
+              <p>A slot-based, weight-limited inventory with drag-and-drop, hotbar slots, stashes and item metadata. All item moves are checked on the server, so exploits and duplication glitches don't get through.</p>
+              <ul class="tags"><li>Lua</li><li>React</li><li>NUI</li><li>oxmysql</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -164,11 +164,11 @@
           </article>
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">05</div>
+            <div class="card-thumb"><img src="./assets/images/projects/queue.svg" alt="Connection screen showing a queue position with priority and Discord badges" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Backup Sentinel</h3>
-              <p>Nightly encrypted, deduplicated backups to offsite storage, with automatic restore tests that verify every snapshot can actually be recovered.</p>
-              <ul class="tags"><li>Go</li><li>restic</li><li>S3</li></ul>
+              <h3>Connection Queue</h3>
+              <p>A connection queue and whitelist that checks players' Discord roles while they connect. Supporters and staff get priority slots, and a reconnect grace period keeps your place if you crash.</p>
+              <ul class="tags"><li>Lua</li><li>Discord API</li><li>deferrals</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -177,11 +177,11 @@
           </article>
 
           <article class="card">
-            <div class="card-thumb" aria-hidden="true">06</div>
+            <div class="card-thumb"><img src="./assets/images/projects/hud.svg" alt="Player HUD with health, armour, food and water rings and a speedometer" width="640" height="360" loading="lazy"></div>
             <div class="card-body">
-              <h3>Status Board</h3>
-              <p>A public status page and incident tracker for my self-hosted services, fed by health checks and webhook alerts.</p>
-              <ul class="tags"><li>Node.js</li><li>SQLite</li><li>WebSockets</li></ul>
+              <h3>Minimal HUD</h3>
+              <p>A lightweight player HUD with status rings, a speedometer, fuel gauge and street name. It's tuned to update only when values change, so it barely costs anything on the client.</p>
+              <ul class="tags"><li>Lua</li><li>NUI</li><li>CSS</li></ul>
               <div class="card-links">
                 <a href="#" target="_blank" rel="noopener">Docs ↗</a>
                 <a href="#" target="_blank" rel="noopener">Code ↗</a>
@@ -198,17 +198,18 @@
       <div class="container about">
         <div>
           <h2 class="section-title">About</h2>
-          <p>I'm a self-taught developer who got into programming by keeping my own servers alive. What started as a single old PC in a closet is now a small homelab, and most of what I build comes from problems I hit running it.</p>
-          <p>I like the parts of software most people never see: services that stay up, pipelines that move data reliably, and automation that turns a two-hour chore into one command. I care about clear logs, boring deployments and systems that tell you what's wrong before your users do.</p>
-          <p>Right now I'm going deeper on distributed systems and observability, and I'm open to backend, infrastructure and DevOps work.</p>
+          <p>I'm a self-taught developer who got into programming by keeping my own servers alive. That turned into a homelab, and then into building and running FiveM servers, where I found my niche: the server-side systems that make a roleplay community feel stable and fair.</p>
+          <p>Most of my work is Lua resources talking to a MySQL backend through oxmysql, with NUI front ends in React or plain JS. I design around the server tick: event-driven over polling, state bags instead of chatty net events, batched and prepared queries, and server-authoritative validation so the client is never trusted. If a resource adds more than a fraction of a millisecond, I profile it until it doesn't.</p>
+          <p>Around that I handle the ops side: txAdmin deployments, Git-based CI/CD, automated database backups, and Prometheus and Grafana dashboards, with Discord alerts when something drifts. I'm open to commissions, custom resources and server performance audits for ESX, QBCore and Qbox servers.</p>
         </div>
         <div>
           <h3 class="skills-title">Skills</h3>
           <ul class="tags tags-lg">
-            <li>Go</li><li>Python</li><li>Rust</li><li>Bash</li>
-            <li>Linux</li><li>Docker</li><li>Kubernetes</li><li>Ansible</li>
-            <li>PostgreSQL</li><li>Redis</li><li>Kafka</li><li>Prometheus</li>
-            <li>Grafana</li><li>Nginx</li><li>CI/CD</li><li>Git</li>
+            <li>Lua</li><li>FiveM / CitizenFX</li><li>JavaScript</li><li>TypeScript</li>
+            <li>React</li><li>NUI</li><li>Node.js</li><li>MySQL / MariaDB</li>
+            <li>oxmysql</li><li>QBCore</li><li>ESX</li><li>ox_lib</li>
+            <li>txAdmin</li><li>Linux</li><li>Docker</li><li>Git &amp; CI/CD</li>
+            <li>Prometheus</li><li>Grafana</li><li>Discord API</li>
           </ul>
         </div>
       </div>
@@ -218,7 +219,7 @@
     <section class="section" id="contact">
       <div class="container contact">
         <h2 class="section-title">Get in touch</h2>
-        <p class="section-lead">Need a backend built, a server tamed or a process automated? My inbox is open.</p>
+        <p class="section-lead">Need a custom resource, a laggy server profiled or your backend sorted out? My inbox is open.</p>
         <a class="btn btn-primary btn-lg" href="mailto:indesweb@gmail.com">indesweb@gmail.com</a>
         <ul class="socials">
           <li><a href="https://github.com/thetechnopig" target="_blank" rel="noopener">GitHub</a></li>
