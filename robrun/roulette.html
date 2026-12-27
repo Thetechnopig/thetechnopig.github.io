@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>European Roulette Strategies — Analytics Dashboard</title>
+  <style>
+    /* =====================================================================
+       Design Tokens & Reset (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-base: #090d12;
+      --bg-surface: #111720;
+      --bg-card: #151d28;
+      --bg-card-hover: #1a2433;
+      --bg-inset: #0c1219;
+      --border: #243041;
+      --border-strong: #324258;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --gold: #f59e0b;
+      --gold-bright: #fbbf24;
+      --gold-dim: rgba(245, 158, 11, 0.14);
+      --gold-border: rgba(245, 158, 11, 0.35);
+
+      --rose: #f43f5e;
+      --rose-dim: rgba(244, 63, 94, 0.14);
+      --rose-border: rgba(244, 63, 94, 0.35);
+
+      --blue: #38bdf8;
+      --blue-dim: rgba(56, 189, 248, 0.14);
+      --blue-border: rgba(56, 189, 248, 0.35);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-lg: 0 18px 40px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.12), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 95% 15%, rgba(245, 158, 11, 0.06), transparent 55%),
+        var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* =====================================================================
+       Header & House Edge Banner
+       ===================================================================== */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 900px) {
+      .header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      background: var(--emerald-dim);
+      border: 1px solid var(--emerald-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 650px;
+    }
+
+    .subtitle strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .edge-stats {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      box-shadow: var(--shadow-lg);
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat-box:last-child {
+      padding-right: 0;
+      border-right: none;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .stat-value.gold { color: var(--gold-bright); }
+    .stat-value.emerald { color: var(--emerald); }
+
+    /* =====================================================================
+       Controls Toolbar (View Toggle + Filter Pills)
+       ===================================================================== */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 820px) {
+      .toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .filter-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-card);
+    }
+
+    .filter-pill.active {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2);
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .toggle-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .toggle-btn.active {
+      background: var(--bg-card-hover);
+      color: var(--gold-bright);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    /* =====================================================================
+       Illustrated Cards Grid
+       ===================================================================== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 720px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .strategy-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .strategy-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .card-category {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .card-coverage {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .cov-rate {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .cov-frac {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Risk Badges */
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .risk-very-low { background: var(--emerald-dim); color: #34d399; border: 1px solid var(--emerald-border); }
+    .risk-low { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .risk-low-mod { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue-border); }
+    .risk-mod { background: var(--gold-dim); color: var(--gold-bright); border: 1px solid var(--gold-border); }
+    .risk-mod-high { background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.38); }
+    .risk-high { background: var(--rose-dim); color: #fb7185; border: 1px solid var(--rose-border); }
+    .risk-extreme { background: rgba(225, 29, 72, 0.25); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.6); }
+
+    /* Visual Diagram Panel */
+    .visual-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .visual-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* Mini Roulette Board */
+    .mini-board {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 4px;
+    }
+
+    .mini-zero {
+      background: #0d3b29;
+      border: 1px solid #1e6045;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      position: relative;
+    }
+
+    .mini-zero.active-green {
+      background: #059669;
+      border-color: #6ee7b7;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+
+    .mini-zones {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-row {
+      display: grid;
+      gap: 4px;
+    }
+
+    .mini-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .mini-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .mini-row.cols-6 { grid-template-columns: repeat(6, 1fr); }
+
+    .mini-cell {
+      background: #141c27;
+      border: 1px solid #263345;
+      border-radius: 5px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .mini-cell.hit-emerald {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .mini-cell.hit-blue {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    .mini-cell.hit-gold {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+
+    .mini-cell.hit-loss {
+      background: rgba(244, 63, 94, 0.08);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+
+    .chip-tag {
+      display: inline-block;
+      margin-left: 4px;
+      background: var(--gold-bright);
+      color: #090d12;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+
+    /* =====================================================================
+       Full Roulette Felt + Casino Chips
+       ===================================================================== */
+    .felt {
+      container-type: inline-size;
+      display: grid;
+      grid-template-columns: 1.15fr repeat(12, 1fr) 1.15fr;
+      gap: 2px;
+      padding: 6px;
+      background: radial-gradient(ellipse at 50% 40%, #0f5a3d, #0a3b29 75%);
+      border: 2px solid #1e6045;
+      border-radius: 10px;
+      box-shadow: inset 0 0 18px rgba(0,0,0,.45);
+    }
+    .f-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(26px, 6.4cqw, 42px);
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 3px;
+      color: #f1f5f9;
+      font-size: clamp(.55rem, 2.1cqw, .8rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      line-height: 1.1;
+      transition: opacity .2s ease;
+    }
+    .f-red   { background: #a31d36; }
+    .f-black { background: #10151c; }
+    .f-green { background: #0c5a3a; }
+    .f-out   { background: rgba(0,0,0,.18); letter-spacing: .02em; }
+    .f-dim   { opacity: .5; }
+    .f-hit   { box-shadow: inset 0 0 0 2px #34d399, 0 0 10px rgba(52,211,153,.45); }
+    .f-has-chip { z-index: 3; }
+    .f-diamond { display: inline-block; width: 1.5em; height: 1.5em; transform: rotate(45deg) scale(.7); border: 1px solid rgba(255,255,255,.5); }
+    .f-diamond.r { background: #a31d36; }
+    .f-diamond.b { background: #10151c; }
+
+    .chip {
+      --face: #f1f5f9; --edge: #94a3b8; --ink: #0f172a;
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: clamp(18px, 5.2cqw, 30px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: clamp(.5rem, 2cqw, .78rem);
+      font-weight: 900;
+      color: var(--ink);
+      background:
+        radial-gradient(circle, var(--face) 0 56%, transparent 58%),
+        repeating-conic-gradient(var(--edge) 0 22.5deg, #f8fafc 22.5deg 45deg);
+      box-shadow: 0 2px 0 rgba(0,0,0,.45), 0 4px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .chip.corner { left: 100%; top: 100%; }
+
+    .chip-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .chip-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .chip-legend .total { margin-left: auto; color: var(--gold-bright); }
+    .mini-chip, .seq-chip {
+      --face: #f1f5f9; --edge: #94a3b8; --ink: #0f172a;
+      display: inline-grid;
+      place-items: center;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      font-size: .62rem;
+      font-weight: 900;
+      color: var(--ink);
+      background:
+        radial-gradient(circle, var(--face) 0 56%, transparent 58%),
+        repeating-conic-gradient(var(--edge) 0 22.5deg, #f8fafc 22.5deg 45deg);
+      box-shadow: 0 1px 0 rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.5);
+      flex-shrink: 0;
+    }
+    .seq-chip { width: 30px; height: 30px; font-size: .74rem; }
+    .seq-chip.start { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+    .visual-box .flow-wrap { margin-top: 14px; }
+
+    /* Progression Flow Diagram */
+    .flow-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seq-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seq-node {
+      background: #1a2433;
+      border: 1px solid #324258;
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seq-node.start {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      background: var(--gold-dim);
+    }
+
+    .seq-arrow {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .branch-rules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .rule-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .rule-win {
+      background: var(--emerald-dim);
+      border: 1px solid var(--emerald-border);
+      color: #a7f3d0;
+    }
+
+    .rule-loss {
+      background: var(--rose-dim);
+      border: 1px solid var(--rose-border);
+      color: #fecdd3;
+    }
+
+    .rule-badge {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .rule-win .rule-badge { background: var(--emerald); color: #052e1e; }
+    .rule-loss .rule-badge { background: var(--rose); color: #fff; }
+
+    /* Metrics Progress Bars */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .metric-top span:last-child {
+      color: var(--text-primary);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: #0c1219;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1f2937;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .fill-emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .fill-gold { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .fill-rose { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .fill-blue { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+
+    /* Payout & Pros/Cons Footer */
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .best-for-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gold-bright);
+    }
+
+    .notes-box {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      background: rgba(12, 18, 25, 0.55);
+      border-radius: 8px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--emerald);
+    }
+
+    .notes-box strong.pro { color: #34d399; }
+    .notes-box strong.con { color: #fb7185; }
+
+    /* =====================================================================
+       Comparison Table View
+       ===================================================================== */
+    .table-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    th {
+      padding: 14px 16px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    th:hover {
+      color: var(--gold-bright);
+    }
+
+    th .sort-ind {
+      display: inline-block;
+      margin-left: 4px;
+      opacity: 0.45;
+    }
+
+    th.sorted .sort-ind {
+      opacity: 1;
+      color: var(--gold-bright);
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--text-secondary);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .td-name {
+      font-weight: 700;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .td-num {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Footer Disclaimer */
+    .footer-note {
+      margin-top: 28px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .footer-note strong {
+      color: var(--gold-bright);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Single-Zero European Roulette Analytics
+        </div>
+        <h1>Roulette Strategy Guide &amp; Comparison</h1>
+        <p class="subtitle">
+          Compare 8 popular betting systems across win rate, bust risk, and bet progression.
+          Every standard bet on a single-zero wheel (<strong>0 and 1–36</strong>) carries a fixed <strong>2.70% house edge</strong>—strategies only reshape your swings, not the long-term odds.
+        </p>
+      </div>
+
+      <div class="edge-stats" aria-label="European Roulette Key Constants">
+        <div class="stat-box">
+          <div class="stat-label">Pockets</div>
+          <div class="stat-value">37</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">House Edge</div>
+          <div class="stat-value gold">2.70%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Strategies</div>
+          <div class="stat-value emerald" id="visible-count">8</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toolbar: Category Filter Pills + View Toggle -->
+    <div class="toolbar">
+      <div class="pill-group" role="tablist" aria-label="Filter strategies by category">
+        <button class="filter-pill active" data-filter="all">All (8)</button>
+        <button class="filter-pill" data-filter="coverage">Coverage / Flat</button>
+        <button class="filter-pill" data-filter="positive">Positive Progression</button>
+        <button class="filter-pill" data-filter="negative">Negative Progression</button>
+      </div>
+
+      <div class="view-toggle" role="group" aria-label="Switch dashboard view">
+        <button class="toggle-btn active" data-view="cards" id="btn-cards">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          Illustrated Cards
+        </button>
+        <button class="toggle-btn" data-view="table" id="btn-table">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          Comparison Table
+        </button>
+      </div>
+    </div>
+
+    <!-- Illustrated Cards View -->
+    <main id="cards-view" class="cards-grid"></main>
+
+    <!-- Comparison Table View -->
+    <section id="table-view" class="table-panel hidden">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="name">Strategy <span class="sort-ind">↕</span></th>
+              <th data-sort="categoryLabel">Category <span class="sort-ind">↕</span></th>
+              <th data-sort="pockets">Coverage <span class="sort-ind">↕</span></th>
+              <th data-sort="winRate">Win Rate % <span class="sort-ind">↕</span></th>
+              <th>Progression Rule</th>
+              <th data-sort="riskScore">Bust Risk <span class="sort-ind">↕</span></th>
+              <th>Best For</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="footer-note">
+      <div>
+        <strong>House Edge Reality Check:</strong> Because every spin of a single-zero European wheel is statistically independent, past outcomes never influence future spins. Set a hard profit target and stop-loss before you start playing—no betting progression can overcome the <strong>1/37 (2.70%)</strong> mathematical edge over the long run.
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // Strategy Data (European Single-Zero: 37 Pockets)
+    // =========================================================================
+    const STRATEGIES = [
+      {
+        id: 'flat',
+        chips: [{t:'red', v:1, label:'Red (even-money)'}],
+        name: 'Flat Betting (Even-Money)',
+        category: 'coverage',
+        categoryLabel: 'Coverage / Flat',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (+1 unit win / -1 unit loss)',
+        progressionRule: 'Same exact stake on every spin',
+        riskLabel: 'Very Low',
+        riskClass: 'risk-very-low',
+        riskScore: 15,
+        complexityScore: 10,
+        bestFor: 'Longest playtime & calmest swings',
+        pro: 'Zero risk of chasing losses; easiest bankroll control.',
+        con: 'Slow profit growth and never recovers a cold streak quickly.',
+        visualType: 'board',
+      },
+      {
+        id: 'two-dozen',
+        chips: [{t:'doz1', v:1, label:'1st 12'}, {t:'doz2', v:1, label:'2nd 12'}],
+        name: 'The 2-Dozen Strategy',
+        category: 'coverage',
+        categoryLabel: 'Coverage / Flat',
+        pockets: 24,
+        winRate: 64.86,
+        payout: '+1 unit win / -2 units loss',
+        progressionRule: 'Equal stakes on 2 of the 3 dozens',
+        riskLabel: 'Moderate',
+        riskClass: 'risk-mod',
+        riskScore: 48,
+        complexityScore: 22,
+        bestFor: 'Frequent small wins in short sessions',
+        pro: 'Hits nearly 2 out of every 3 spins for steady momentum.',
+        con: 'One loss (uncovered dozen or 0) wipes out two previous wins.',
+        visualType: 'board',
+      },
+      {
+        id: 'james-bond',
+        chips: [{t:'high', v:14, label:'19–36'}, {t:'six1318', v:5, label:'13–18 six-line'}, {t:'n0', v:1, label:'Zero insurance'}],
+        name: 'James Bond Strategy',
+        category: 'coverage',
+        categoryLabel: 'Coverage / Flat',
+        pockets: 25,
+        winRate: 67.57,
+        payout: '19–36: +40% | 13–18: +50% | 0: +80% | 1–12: -100%',
+        progressionRule: 'Fixed 70% / 25% / 5% split across felt',
+        riskLabel: 'Moderate–High',
+        riskClass: 'risk-mod-high',
+        riskScore: 68,
+        complexityScore: 55,
+        bestFor: 'High board coverage & flat-bet variety',
+        pro: 'Covers 25/37 numbers including green 0 insurance.',
+        con: 'Large exposure when 1–12 hits (requires 2.5 wins to recover).',
+        visualType: 'board',
+      },
+      {
+        id: 'paroli',
+        chips: [{t:'red', v:1, label:'Red (opening bet)'}],
+        name: 'Paroli (Reverse Martingale)',
+        category: 'positive',
+        categoryLabel: 'Positive Progression',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (3-win streak nets +7 units)',
+        progressionRule: 'Double after win up to 3 wins, then reset',
+        riskLabel: 'Low',
+        riskClass: 'risk-low',
+        riskScore: 28,
+        complexityScore: 30,
+        bestFor: 'Riding short winning streaks safely',
+        pro: 'Losses are capped at 1 base unit per streak attempt.',
+        con: 'Requires 3 consecutive wins (~11.5% chance) to cash out the full run.',
+        visualType: 'flow',
+        flowSeq: ['1u', '2u', '4u', 'Reset (1u)'],
+        winRule: 'Double bet (cap at 3 wins, then lock profit)',
+        lossRule: 'Immediately reset back to 1 unit'
+      },
+      {
+        id: 'dalembert',
+        chips: [{t:'red', v:1, label:'Red (opening bet)'}],
+        name: "D'Alembert",
+        category: 'negative',
+        categoryLabel: 'Negative Progression',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (linear +1 / -1 step)',
+        progressionRule: '+1 unit after loss, -1 unit after win',
+        riskLabel: 'Moderate',
+        riskClass: 'risk-mod',
+        riskScore: 52,
+        complexityScore: 32,
+        bestFor: 'Gentle recovery from small dips',
+        pro: 'Grows far slower than Martingale; survives longer cold streaks.',
+        con: 'Extended losing runs still push bet sizes steadily upward.',
+        visualType: 'flow',
+        flowSeq: ['1u', '2u', '3u', '4u', '5u'],
+        winRule: 'Decrease stake by 1 unit (min 1u)',
+        lossRule: 'Increase stake by 1 unit'
+      },
+      {
+        id: 'oscars-grind',
+        chips: [{t:'red', v:1, label:'Red (opening bet)'}],
+        name: "Oscar's Grind",
+        category: 'positive',
+        categoryLabel: 'Positive / Hybrid',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (+1 unit profit target per cycle)',
+        progressionRule: 'Same bet on loss; +1 unit on win until +1u net',
+        riskLabel: 'Low–Moderate',
+        riskClass: 'risk-low-mod',
+        riskScore: 38,
+        complexityScore: 68,
+        bestFor: 'Disciplined players grinding small goals',
+        pro: 'Never raises bet during losing streaks; very controlled risk.',
+        con: 'Requires careful tracking of cumulative cycle profit/loss.',
+        visualType: 'flow',
+        flowSeq: ['1u', '1u (L)', '2u (W)', 'Target +1u'],
+        winRule: '+1 unit (or smaller bet to hit +1u cycle)',
+        lossRule: 'Keep exact same stake as last spin'
+      },
+      {
+        id: 'fibonacci',
+        chips: [{t:'red', v:1, label:'Red (opening bet)'}],
+        name: 'Fibonacci',
+        category: 'negative',
+        categoryLabel: 'Negative Progression',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (follows Fibonacci sequence)',
+        progressionRule: 'Forward 1 step on loss, back 2 steps on win',
+        riskLabel: 'High',
+        riskClass: 'risk-high',
+        riskScore: 76,
+        complexityScore: 62,
+        bestFor: 'Slower alternative to Martingale',
+        pro: 'A single win cancels out the previous two sequence losses.',
+        con: 'Steep bet escalation during 7+ loss streaks (13u, 21u, 34u).',
+        visualType: 'flow',
+        flowSeq: ['1', '1', '2', '3', '5', '8', '13'],
+        winRule: 'Move back 2 steps in sequence',
+        lossRule: 'Move forward 1 step in sequence'
+      },
+      {
+        id: 'martingale',
+        chips: [{t:'red', v:1, label:'Red (opening bet)'}],
+        name: 'Martingale',
+        category: 'negative',
+        categoryLabel: 'Negative Progression',
+        pockets: 18,
+        winRate: 48.65,
+        payout: '1:1 (+1 unit net upon first win)',
+        progressionRule: 'Double bet after every loss (1-2-4-8-16-32)',
+        riskLabel: 'Extreme',
+        riskClass: 'risk-extreme',
+        riskScore: 98,
+        complexityScore: 20,
+        bestFor: 'Reference / understanding bust risk',
+        pro: 'Frequent small +1u wins in the short term.',
+        con: 'Exponential doubling hits table limits or busts bankroll fast.',
+        visualType: 'flow',
+        flowSeq: ['1u', '2u', '4u', '8u', '16u', '32u'],
+        winRule: 'Reset immediately back to 1 unit',
+        lossRule: 'Double previous stake (2×)'
+      }
+    ];
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    let activeFilter = 'all';
+    let activeView = 'cards';
+    let sortKey = 'riskScore';
+    let sortDir = 'asc';
+
+    // =========================================================================
+    // Render Helpers
+    // =========================================================================
+    function getFilteredStrategies() {
+      const list = activeFilter === 'all'
+        ? [...STRATEGIES]
+        : STRATEGIES.filter(s => s.category === activeFilter);
+
+      list.sort((a, b) => {
+        const valA = a[sortKey];
+        const valB = b[sortKey];
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return sortDir === 'asc' ? valA - valB : valB - valA;
+        }
+        return sortDir === 'asc'
+          ? String(valA).localeCompare(String(valB))
+          : String(valB).localeCompare(String(valA));
+      });
+      return list;
+    }
+
+
+    // =========================================================================
+    // Roulette felt + chips
+    // =========================================================================
+    const RED_NUMS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    const rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const ALL = rng(1, 36);
+    const TARGET_NUMS = {
+      n0: [0],
+      red: ALL.filter(n => RED_NUMS.has(n)),
+      black: ALL.filter(n => !RED_NUMS.has(n)),
+      even: ALL.filter(n => n % 2 === 0),
+      odd: ALL.filter(n => n % 2 === 1),
+      low: rng(1, 18),
+      high: rng(19, 36),
+      doz1: rng(1, 12), doz2: rng(13, 24), doz3: rng(25, 36),
+      six1318: rng(13, 18)
+    };
+
+    function chipTier(v) {
+      if (v >= 25) return ['#7c3aed', '#4c1d95', '#fff'];
+      if (v >= 10) return ['#111827', '#fbbf24', '#fde68a'];
+      if (v >= 5)  return ['#dc2626', '#7f1d1d', '#fff'];
+      if (v >= 2)  return ['#2563eb', '#1e3a8a', '#fff'];
+      return ['#f1f5f9', '#94a3b8', '#0f172a'];
+    }
+    function chipStyle(v) {
+      const [face, edge, ink] = chipTier(v);
+      return `--face:${face};--edge:${edge};--ink:${ink}`;
+    }
+
+    function buildTableHtml(s) {
+      const chips = s.chips;
+      const covered = new Set();
+      const byAnchor = {};
+      chips.forEach(c => {
+        TARGET_NUMS[c.t].forEach(n => covered.add(n));
+        const key = c.t === 'six1318' ? 'n13' : c.t;
+        (byAnchor[key] = byAnchor[key] || []).push(c);
+      });
+
+      const chipHtml = key => (byAnchor[key] || []).map(c =>
+        `<span class="chip ${c.t === 'six1318' ? 'corner' : ''}" style="${chipStyle(c.v)}">${c.v}</span>`
+      ).join('');
+      const cls = (base, key, hit) =>
+        `f-cell ${base} ${hit ? 'f-hit' : 'f-dim'} ${byAnchor[key] ? 'f-has-chip' : ''}`;
+
+      let cells = '';
+      cells += `<div class="${cls('f-green', 'n0', covered.has(0))}" style="grid-column:1;grid-row:1/4">0${chipHtml('n0')}</div>`;
+
+      for (let n = 1; n <= 36; n++) {
+        const col = 2 + Math.floor((n - 1) / 3);
+        const row = 3 - ((n - 1) % 3);
+        const color = RED_NUMS.has(n) ? 'f-red' : 'f-black';
+        cells += `<div class="${cls(color, 'n' + n, covered.has(n))}" style="grid-column:${col};grid-row:${row}">${n}${chipHtml('n' + n)}</div>`;
+      }
+      ['3rd', '2nd', '1st'].forEach((_, i) => {
+        cells += `<div class="f-cell f-out f-dim" style="grid-column:14;grid-row:${i + 1}">2:1</div>`;
+      });
+
+      const out = (key, label, col, span, row, extra = '') =>
+        `<div class="${cls('f-out', key, !!byAnchor[key])}" style="grid-column:${col}/span ${span};grid-row:${row}">${extra}${label}${chipHtml(key)}</div>`;
+
+      cells += out('doz1', '1st 12', 2, 4, 4);
+      cells += out('doz2', '2nd 12', 6, 4, 4);
+      cells += out('doz3', '3rd 12', 10, 4, 4);
+      cells += out('low',  '1–18', 2, 2, 5);
+      cells += out('even', 'EVEN', 4, 2, 5);
+      cells += out('red',  '', 6, 2, 5, '<span class="f-diamond r"></span>');
+      cells += out('black','', 8, 2, 5, '<span class="f-diamond b"></span>');
+      cells += out('odd',  'ODD', 10, 2, 5);
+      cells += out('high', '19–36', 12, 2, 5);
+
+      const total = chips.reduce((a, c) => a + c.v, 0);
+      const legend = chips.map(c =>
+        `<span><i class="mini-chip" style="${chipStyle(c.v)}">${c.v}</i>${c.label}</span>`
+      ).join('');
+
+      return `
+        <div class="visual-label">
+          <span>Bet Placement · Chips on Table</span>
+          <span>Covers ${covered.size} of 37 pockets</span>
+        </div>
+        <div class="felt">${cells}</div>
+        <div class="chip-legend">${legend}<span class="total">Total staked: ${total} unit${total > 1 ? 's' : ''}</span></div>
+      `;
+    }
+
+    function buildFlowHtml(s) {
+      const nodes = s.flowSeq
+        .map((step, i) => {
+          const isStart = i === 0 ? 'start' : '';
+          const m = String(step).match(/^(\d+)u?$/);
+          if (m) return `<span class="seq-chip ${isStart}" style="${chipStyle(+m[1])}">${m[1]}</span>`;
+          return `<span class="seq-node ${isStart}">${step}</span>`;
+        })
+        .join('<span class="seq-arrow">→</span>');
+
+      return `
+        <div class="visual-label">
+          <span>Chip Progression (stake per spin)</span>
+          <span>Even-Money (18/37)</span>
+        </div>
+        <div class="flow-wrap">
+          <div class="seq-strip">${nodes}</div>
+          <div class="branch-rules">
+            <div class="rule-pill rule-win">
+              <span class="rule-badge">Win</span>
+              <span>${s.winRule}</span>
+            </div>
+            <div class="rule-pill rule-loss">
+              <span class="rule-badge">Loss</span>
+              <span>${s.lossRule}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getRiskBarClass(score) {
+      if (score <= 30) return 'fill-emerald';
+      if (score <= 60) return 'fill-gold';
+      return 'fill-rose';
+    }
+
+    function renderCards(items) {
+      const grid = document.getElementById('cards-view');
+      grid.innerHTML = items.map(s => `
+        <article class="strategy-card">
+          <div class="card-head">
+            <div>
+              <div class="card-category">${s.categoryLabel}</div>
+              <h2 class="card-title">${s.name}</h2>
+            </div>
+            <div class="card-coverage">
+              <div class="cov-rate">${s.winRate.toFixed(2)}%</div>
+              <div class="cov-frac">${s.pockets}/37 pockets</div>
+            </div>
+          </div>
+
+          <div class="visual-box">
+            ${buildTableHtml(s)}${s.visualType === 'flow' ? buildFlowHtml(s) : ''}
+          </div>
+
+          <div class="metrics">
+            <div class="metric-item">
+              <div class="metric-top"><span>Hit Rate</span><span>${s.winRate.toFixed(1)}%</span></div>
+              <div class="bar-track"><div class="bar-fill fill-emerald" style="width:${s.winRate}%"></div></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-top"><span>Bust Risk</span><span>${s.riskLabel}</span></div>
+              <div class="bar-track"><div class="bar-fill ${getRiskBarClass(s.riskScore)}" style="width:${s.riskScore}%"></div></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-top"><span>Complexity</span><span>${s.complexityScore}/100</span></div>
+              <div class="bar-track"><div class="bar-fill fill-blue" style="width:${s.complexityScore}%"></div></div>
+            </div>
+          </div>
+
+          <div class="notes-box">
+            <strong class="pro">Pro:</strong> ${s.pro}<br />
+            <strong class="con">Con:</strong> ${s.con}
+          </div>
+
+          <div class="meta-row">
+            <span class="best-for-tag">★ Best for: ${s.bestFor}</span>
+            <span class="risk-badge ${s.riskClass}">${s.riskLabel} Risk</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = items.map(s => `
+        <tr>
+          <td class="td-name">${s.name}</td>
+          <td>${s.categoryLabel}</td>
+          <td>${s.pockets} / 37</td>
+          <td class="td-num">${s.winRate.toFixed(2)}%</td>
+          <td>${s.progressionRule}</td>
+          <td><span class="risk-badge ${s.riskClass}">${s.riskLabel}</span></td>
+          <td>${s.bestFor}</td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.classList.toggle('sorted', th.dataset.sort === sortKey);
+        const ind = th.querySelector('.sort-ind');
+        if (ind) {
+          ind.textContent = th.dataset.sort === sortKey
+            ? (sortDir === 'asc' ? '↑' : '↓')
+            : '↕';
+        }
+      });
+    }
+
+    function render() {
+      const items = getFilteredStrategies();
+      document.getElementById('visible-count').textContent = items.length;
+      renderCards(items);
+      renderTable(items);
+
+      const cardsView = document.getElementById('cards-view');
+      const tableView = document.getElementById('table-view');
+      if (activeView === 'cards') {
+        cardsView.classList.remove('hidden');
+        tableView.classList.add('hidden');
+      } else {
+        cardsView.classList.add('hidden');
+        tableView.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeView = btn.dataset.view;
+        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) {
+          sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          sortKey = key;
+          sortDir = key === 'winRate' || key === 'pockets' ? 'desc' : 'asc';
+        }
+        render();
+      });
+    });
+
+    // Initial Render
+    render();
+  </script>
+</body>
+</html>
